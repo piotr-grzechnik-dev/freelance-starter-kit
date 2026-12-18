@@ -1,0 +1,11 @@
+{
+  "id": "booking-001",
+  "name": "Klient przykładowy",
+  "email": "client@example.invalid",
+  "phone": "{{TEST_PHONE}}",
+  "channel": "email",
+  "start_at": "2026-12-18T12:00:00+01:00",
+  "service": "Konsultacja przykładowa",
+  "status": "pending",
+  "token": "{{BOOKING_TOKEN}}"
+}

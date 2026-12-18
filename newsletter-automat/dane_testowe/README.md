@@ -1,0 +1,1 @@
+Dane fikcyjne. Adresy example.invalid nie odbierają poczty. Do prób dostarczenia zastąp je własną skrzynką testową. Pliki odpowiedzi usług można przypiąć jako dane testowe w n8n; test taki nie potwierdza rzeczywistej integracji.

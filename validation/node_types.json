@@ -1,0 +1,74 @@
+{
+  "reference_release": "3.6.6",
+  "verified_on": "2026-12-17",
+  "scope": "Public tagged definitions; no local n8n runtime import",
+  "nodes": [
+    {
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "reference": "https://github.com/n8n-io/n8n/blob/n8n%403.6.6/packages/nodes-base/nodes/Webhook/Webhook.node.ts",
+      "saved_reference_sha256": "32d62b652919204f83dd22f9b64039686be60e09dc436a4c725ce05ed60cefea"
+    },
+    {
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "reference": "https://github.com/n8n-io/n8n/blob/n8n%403.6.6/packages/nodes-base/nodes/RespondToWebhook/RespondToWebhook.node.ts",
+      "saved_reference_sha256": "f0274c9ce744f0b8c78348fb13f823314c9b592144b79407d670d13aabd588bf"
+    },
+    {
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "reference": "https://github.com/n8n-io/n8n/blob/n8n%403.6.6/packages/nodes-base/nodes/Set/Set.node.ts",
+      "saved_reference_sha256": "eee51190ea703a35e056d65426eb30302ae44f700f2c3e655debdaefa79e77e7"
+    },
+    {
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "reference": "https://github.com/n8n-io/n8n/blob/n8n%403.6.6/packages/nodes-base/nodes/If/If.node.ts",
+      "saved_reference_sha256": "45d2ccc5e9c3ed89382b283d13c31e3973e2e268836d086fb1d1d52477a63304"
+    },
+    {
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "reference": "https://github.com/n8n-io/n8n/blob/n8n%403.6.6/packages/nodes-base/nodes/Google/Sheet/GoogleSheets.node.ts",
+      "saved_reference_sha256": "44ed552b0f2cb4b656c62152900e774de8793c32ea20d0fa7f7f978e8111aa8d"
+    },
+    {
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "reference": "https://github.com/n8n-io/n8n/blob/n8n%403.6.6/packages/nodes-base/nodes/HttpRequest/HttpRequest.node.ts",
+      "saved_reference_sha256": "44445cf4aa6eaf187c7ec57ec4a119a65964173a24aa270ad3e5c2c3a45faa82"
+    },
+    {
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "reference": "https://github.com/n8n-io/n8n/blob/n8n%403.6.6/packages/nodes-base/nodes/EmailSend/EmailSend.node.ts",
+      "saved_reference_sha256": "f612e2d5df46e44b113eaaf1e3f9b3b4d8801dc53170457a2c9a25dd07532bda"
+    },
+    {
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.2,
+      "reference": "https://github.com/n8n-io/n8n/blob/n8n%403.6.6/packages/nodes-base/nodes/EmailReadImap/EmailReadImap.node.ts",
+      "saved_reference_sha256": "370fe3cce7ae76ab82e7423c2ba4509ff8239b0edb9c40fd2e5b0914a0bb1bb1"
+    },
+    {
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "reference": "https://github.com/n8n-io/n8n/blob/n8n%403.6.6/packages/nodes-base/nodes/Schedule/ScheduleTrigger.node.ts",
+      "saved_reference_sha256": "5f494c095fbec19b87cfcb3bb8c6c479c7eec6553637f05bcf7f589d3237effc"
+    },
+    {
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "reference": "https://github.com/n8n-io/n8n/blob/n8n%403.6.6/packages/nodes-base/nodes/Transform/SplitOut/SplitOut.node.ts",
+      "saved_reference_sha256": "12a2b9b43f2aa8c9cd50eb7f23d155085c8f5ec8701ed40a8bb27333be105e70"
+    },
+    {
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "reference": "https://github.com/n8n-io/n8n/blob/n8n%403.6.6/packages/nodes-base/nodes/Transform/Aggregate/Aggregate.node.ts",
+      "saved_reference_sha256": "bbca37505ada10d63cc3a5eb833a83ca1ef48e4efade3ce3be573de6862538cc"
+    }
+  ],
+  "hash_note": "Hashes identify saved public reference text in the review environment, including its trailing newline normalization."
+}

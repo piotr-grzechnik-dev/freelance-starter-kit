@@ -1,0 +1,9 @@
+{
+  "IsErroredOnProcessing": false,
+  "ParsedResults": [
+    {
+      "FileParseExitCode": 1,
+      "ParsedText": "FAKTURA DEMO-1. Firma testowa. NIP 1234563218. Netto 100.00 PLN. VAT 23.00 PLN. Brutto 123.00 PLN. Termin 2026-12-28."
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "seller": "Firma testowa",
+  "nip": "1234563218",
+  "invoice_number": "DEMO-1",
+  "currency": "PLN",
+  "net": 100,
+  "vat": 23,
+  "gross": 123,
+  "due_date": "2026-12-28"
+}

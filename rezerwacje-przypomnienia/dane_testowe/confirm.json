@@ -1,0 +1,5 @@
+{
+  "booking_id": "booking-001",
+  "token": "{{BOOKING_TOKEN}}",
+  "action": "confirm"
+}

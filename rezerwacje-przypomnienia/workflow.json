@@ -1,0 +1,1542 @@
+{
+  "name": "T5 | Przypomnienia, potwierdzenia i grafik",
+  "nodes": [
+    {
+      "id": "9a5024b7-a793-536e-a100-15e755015dd7",
+      "name": "Reminder clock",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/15 * * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "60c7432c-3410-56bc-8043-0340d75601fc",
+      "name": "Reminder settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\"response_url\": \"{{BOOKING_RESPONSE_URL}}\"}",
+        "options": {}
+      }
+    },
+    {
+      "id": "952fc5cc-f14d-545a-a58b-7ae54124ee6d",
+      "name": "Read bookings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Bookings"
+        },
+        "options": {
+          "returnFirstMatch": false
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{GOOGLE_SHEETS_CREDENTIAL_ID}}",
+          "name": "{{GOOGLE_SHEETS_CREDENTIAL_NAME}}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "ead5f7b0-a3ea-56ad-83c6-0b15c9bd6568",
+      "name": "Collect bookings",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "rows",
+        "include": "allFields",
+        "options": {}
+      }
+    },
+    {
+      "id": "385ba7c8-0f8d-5e72-896c-8cbd822f1b2e",
+      "name": "Select reminders",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1040,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ ({jobs:$json.rows.flatMap(r=>{const ms=Date.parse(r.start_at);const left=(ms-$now.toMillis())/60000;\nconst stage=left>0 && left<=120?'2h':left>120 && left<=1440?'24h':null;\nconst contact=r.channel==='email'?/^[^\\s@,;<>]+@[^\\s@,;<>]+\\.[^\\s@,;<>]+$/.test(r.email||''):\nr.channel==='sms'?/^\\+[1-9]\\d{7,14}$/.test(r.phone||''):false;\nif(!stage || !/^[A-Za-z0-9_-]{1,80}$/.test(r.id||'') || !['pending','confirmed'].includes(r.status) || !contact ||\n!/^[A-Za-z0-9_-]{32,128}$/.test(r.token||'') || !/(Z|[+-]\\d{2}:\\d{2})$/.test(r.start_at||''))return [];\nreturn [{...r,booking_id:r.id,id:r.id+':'+r.start_at+':'+stage,stage}];})}) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "e5ee34ec-d50d-5590-b2f5-7ba721d94989",
+      "name": "Reminder item",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1300,
+        0
+      ],
+      "parameters": {
+        "fieldToSplitOut": "jobs",
+        "include": "noOtherFields",
+        "options": {}
+      }
+    },
+    {
+      "id": "8cee7d9b-67f4-5b1f-908c-6d0baa456513",
+      "name": "Find reminder",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1560,
+        0
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ReminderLog"
+        },
+        "options": {
+          "returnFirstMatch": true
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "id",
+              "lookupValue": "={{ $('Reminder item').item.json.id }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{GOOGLE_SHEETS_CREDENTIAL_ID}}",
+          "name": "{{GOOGLE_SHEETS_CREDENTIAL_NAME}}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "6ee6451b-6545-5739-b943-f7043204f728",
+      "name": "New reminder",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1820,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "b8c62bc3-21cd-5a45-bead-5fb3b42d3e0e",
+              "leftValue": "={{ !$json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1d7acbcf-3cc7-5d9f-9338-0a3af2914efa",
+      "name": "Recheck booking",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2080,
+        0
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Bookings"
+        },
+        "options": {
+          "returnFirstMatch": true
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "id",
+              "lookupValue": "={{ $('Reminder item').item.json.booking_id }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{GOOGLE_SHEETS_CREDENTIAL_ID}}",
+          "name": "{{GOOGLE_SHEETS_CREDENTIAL_NAME}}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "86e2b704-cb49-5f6e-9ff2-bbd1c61c7a10",
+      "name": "Still current",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2340,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "75b14e6c-0353-574e-a126-be1e29ce2e80",
+              "leftValue": "={{ !!$json.id && ['pending','confirmed'].includes($json.status) && $json.start_at === $('Reminder item').item.json.start_at && $json.token === $('Reminder item').item.json.token && Date.parse($json.start_at)>$now.toMillis() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1a07e42a-c7e2-58d1-9a2f-445cbebe4d9e",
+      "name": "Reserve reminder",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2600,
+        0
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ReminderLog"
+        },
+        "options": {
+          "cellFormat": "RAW"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Reminder item').item.json.id }}",
+            "booking_id": "={{ $('Reminder item').item.json.booking_id }}",
+            "stage": "={{ $('Reminder item').item.json.stage }}",
+            "status": "sending",
+            "created_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "booking_id",
+              "displayName": "booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{GOOGLE_SHEETS_CREDENTIAL_ID}}",
+          "name": "{{GOOGLE_SHEETS_CREDENTIAL_NAME}}"
+        }
+      }
+    },
+    {
+      "id": "13b40844-78c8-5fd4-aa55-ccdaa442a607",
+      "name": "Reminder text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2860,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ ({text:'Przypomnienie o wizycie: '+$('Reminder item').item.json.service+'\\nTermin: '+new Date($('Reminder item').item.json.start_at).toLocaleString('pl-PL',{timeZone:'Europe/Warsaw'})+'\\nPotwierdź lub odwołaj: '+$('Reminder settings').first().json.response_url+'?booking_id='+encodeURIComponent($('Reminder item').item.json.booking_id)+ '&token='+encodeURIComponent($('Reminder item').item.json.token)}) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "439f02c5-79fe-5d18-b659-91d57ce33ad2",
+      "name": "Email channel",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3120,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "5804356f-cfa5-52cc-b191-87761745b5db",
+              "leftValue": "={{ $('Reminder item').item.json.channel === 'email' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c7d137bc-1155-591f-9ac6-fb65fa738eec",
+      "name": "Email reminder",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        3380,
+        0
+      ],
+      "parameters": {
+        "operation": "send",
+        "fromEmail": "{{FROM_EMAIL}}",
+        "toEmail": "={{ $('Reminder item').item.json.email }}",
+        "subject": "Przypomnienie o rezerwacji",
+        "emailFormat": "text",
+        "text": "={{ $('Reminder text').item.json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "{{SMTP_CREDENTIAL_ID}}",
+          "name": "{{SMTP_CREDENTIAL_NAME}}"
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "id": "93b19fe4-0fce-5915-a167-573c34c3b27f",
+      "name": "SMS reminder",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3640,
+        260
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "{{SMS_SEND_URL}}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "To",
+              "value": "={{ $('Reminder item').item.json.phone }}"
+            },
+            {
+              "name": "From",
+              "value": "{{SMS_FROM_NUMBER}}"
+            },
+            {
+              "name": "Body",
+              "value": "={{ $('Reminder text').item.json.text }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "{{SMS_CREDENTIAL_ID}}",
+          "name": "{{SMS_CREDENTIAL_NAME}}"
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "id": "cd5899bc-fc38-51a4-80ea-0f390b0ecabb",
+      "name": "Reminder accepted",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3900,
+        0
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ReminderLog"
+        },
+        "options": {
+          "cellFormat": "RAW"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Reminder item').item.json.id }}",
+            "status": "accepted",
+            "accepted_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "accepted_at",
+              "displayName": "accepted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{GOOGLE_SHEETS_CREDENTIAL_ID}}",
+          "name": "{{GOOGLE_SHEETS_CREDENTIAL_NAME}}"
+        }
+      }
+    },
+    {
+      "id": "b65ad11d-13f9-5cac-adde-1fd03a66203b",
+      "name": "Booking link",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        4160,
+        780
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "{{BOOKING_RESPONSE_PATH}}",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "2accc13b-edfb-55b8-ad7a-78bd489633a4"
+    },
+    {
+      "id": "b84aa2de-0ae0-5427-a940-1490fd6e0d8a",
+      "name": "Validate link",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        4420,
+        780
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ ({id:String($json.query?.booking_id||''),token:String($json.query?.token||''),\nvalid:/^[A-Za-z0-9_-]{1,80}$/.test($json.query?.booking_id||'') &&\n/^[A-Za-z0-9_-]{32,128}$/.test($json.query?.token||'')}) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "a2b42793-6975-53cf-bc41-391a7afac9b5",
+      "name": "Link valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        4680,
+        780
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "b6c8508c-5ed1-5828-bce3-835246c8851b",
+              "leftValue": "={{ $json.valid === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7d9018ad-296a-5799-b5fd-efd225c3b343",
+      "name": "Response page settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        4940,
+        780
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\"response_url\": \"{{BOOKING_RESPONSE_URL}}\"}",
+        "options": {}
+      }
+    },
+    {
+      "id": "c5116cf8-c256-5900-bcce-e2ad8982d334",
+      "name": "Response form",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        5200,
+        780
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ (() => {const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;');\nconst b=$('Validate link').first().json;\nreturn '<!doctype html><html lang=\"pl\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\">'+\n'<title>Twoja rezerwacja</title><body style=\"font:18px system-ui;max-width:560px;margin:50px auto;padding:24px\">'+\n'<h1>Twoja rezerwacja</h1><p>Otwarcie tej strony nie zmienia rezerwacji. Wybierz działanie poniżej.</p>'+\n'<form method=\"post\" action=\"'+esc($json.response_url)+'\"><input type=\"hidden\" name=\"booking_id\" value=\"'+esc(b.id)+'\">'+\n'<input type=\"hidden\" name=\"token\" value=\"'+esc(b.token)+'\"><button name=\"action\" value=\"confirm\">Potwierdzam wizytę</button> '+\n'<button name=\"action\" value=\"cancel\">Odwołuję wizytę</button></form></body></html>';})() }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              },
+              {
+                "name": "Referrer-Policy",
+                "value": "no-referrer"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "1e894711-3658-5c22-82d5-53b1157300c4",
+      "name": "Invalid link",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        5460,
+        1040
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ ({error:'Niepoprawny link'}) }}",
+        "options": {
+          "responseCode": 400
+        }
+      }
+    },
+    {
+      "id": "b6d34d86-5ba1-5c56-92e5-f576632b5ea3",
+      "name": "Booking response",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        5720,
+        1300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "{{BOOKING_RESPONSE_PATH}}",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "2592c9be-6ed9-5858-acfd-19f74ae47917"
+    },
+    {
+      "id": "45251e34-cf73-5634-94ed-9b4775b380fa",
+      "name": "Validate response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        5980,
+        1300
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ (() => {const b=$json.body||{};return {id:String(b.booking_id||''),token:String(b.token||''),action:String(b.action||''),\nvalid:/^[A-Za-z0-9_-]{1,80}$/.test(b.booking_id||'') && /^[A-Za-z0-9_-]{32,128}$/.test(b.token||'') &&\n['confirm','cancel'].includes(b.action)};})() }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "d57a03d7-f836-5216-a01b-f3f7e72ea0cc",
+      "name": "Response valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        6240,
+        1300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "320d74e4-c541-5dd5-a208-33e9d11f7d12",
+              "leftValue": "={{ $json.valid === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a0b60ab1-40d2-5967-967a-683115d340b1",
+      "name": "Invalid response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        6500,
+        1560
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ ({error:'Niepoprawna odpowiedź'}) }}",
+        "options": {
+          "responseCode": 400
+        }
+      }
+    },
+    {
+      "id": "f31ace82-5241-5871-b365-ffa57be03726",
+      "name": "Find booking response",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        6760,
+        1300
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Bookings"
+        },
+        "options": {
+          "returnFirstMatch": true
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "id",
+              "lookupValue": "={{ $('Validate response').item.json.id }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{GOOGLE_SHEETS_CREDENTIAL_ID}}",
+          "name": "{{GOOGLE_SHEETS_CREDENTIAL_NAME}}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "a26b7eeb-37b6-537d-803b-a915e191b36e",
+      "name": "Authorized response",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        7020,
+        1300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "d6681038-550a-5134-9559-f28c6c9aba70",
+              "leftValue": "={{ !!$json.id && typeof $json.token==='string' && $json.token === $('Validate response').item.json.token && ['pending','confirmed','cancelled'].includes($json.status) && Date.parse($json.start_at)>$now.toMillis() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "fcbefcb3-c352-5a5f-8066-3175e0421661",
+      "name": "Unknown or expired",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        7280,
+        1560
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ ({error:'Niepoprawny lub wygasły link'}) }}",
+        "options": {
+          "responseCode": 403
+        }
+      }
+    },
+    {
+      "id": "76df1d70-06dc-59ec-a32a-af00c3c9255d",
+      "name": "Can apply decision",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        7540,
+        1300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "17d2c770-5086-53dd-8213-abfd51a96bf1",
+              "leftValue": "={{ !($json.status==='cancelled' && $('Validate response').item.json.action==='confirm') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "debe58c8-14aa-57f9-ad2a-81122dc52eb2",
+      "name": "Already cancelled",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        7800,
+        1560
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ ({error:'Wizyta została odwołana. Skontaktuj się z firmą, aby zarezerwować nowy termin.'}) }}",
+        "options": {
+          "responseCode": 409
+        }
+      }
+    },
+    {
+      "id": "2a8d8fac-ca43-53e0-87e8-7ccabe583bbd",
+      "name": "Save response",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        8060,
+        1300
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Bookings"
+        },
+        "options": {
+          "cellFormat": "RAW"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Validate response').item.json.id }}",
+            "status": "={{ $('Validate response').item.json.action==='confirm'?'confirmed':'cancelled' }}",
+            "responded_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "responded_at",
+              "displayName": "responded_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{GOOGLE_SHEETS_CREDENTIAL_ID}}",
+          "name": "{{GOOGLE_SHEETS_CREDENTIAL_NAME}}"
+        }
+      }
+    },
+    {
+      "id": "fa96735e-8cc1-5a99-b015-3ced6297b9ee",
+      "name": "Decision saved",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        8320,
+        1300
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ ({status:$json.status,message:'Decyzja została zapisana.'}) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "bd04b230-2810-5282-8433-43bf3f45f917",
+      "name": "Owner booking update",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        8580,
+        1300
+      ],
+      "parameters": {
+        "operation": "send",
+        "fromEmail": "{{FROM_EMAIL}}",
+        "toEmail": "{{OWNER_EMAIL}}",
+        "subject": "Klient odpowiedział na przypomnienie",
+        "emailFormat": "text",
+        "text": "={{ 'Rezerwacja '+$('Validate response').item.json.id+': '+$('Validate response').item.json.action }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "{{SMTP_CREDENTIAL_ID}}",
+          "name": "{{SMTP_CREDENTIAL_NAME}}"
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "id": "5e0fd735-6647-5247-b6c7-b67ebdd3b149",
+      "name": "Morning schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        8840,
+        2080
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ddbda5cd-d242-5ed1-acea-f91f321c6e02",
+      "name": "Read schedule",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        9100,
+        2080
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "{{SHEET_ID}}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Bookings"
+        },
+        "options": {
+          "returnFirstMatch": false
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{GOOGLE_SHEETS_CREDENTIAL_ID}}",
+          "name": "{{GOOGLE_SHEETS_CREDENTIAL_NAME}}"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "e592e971-17df-5fa9-888b-946a7d28d26f",
+      "name": "Collect schedule",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        9360,
+        2080
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "rows",
+        "include": "allFields",
+        "options": {}
+      }
+    },
+    {
+      "id": "2af7fdab-b91c-5a3d-8dd7-c408632a7c54",
+      "name": "Today schedule",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        9620,
+        2080
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ ({rows:$json.rows.filter(r=>r.id && ['pending','confirmed'].includes(r.status) &&\nDate.parse(r.start_at)>=$now.startOf('day').toMillis() && Date.parse(r.start_at)<$now.plus({days:1}).startOf('day').toMillis())\n.sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at))}) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "3d77373e-d5ae-5b35-82aa-13c69cf470e1",
+      "name": "Owner morning schedule",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        9880,
+        2080
+      ],
+      "parameters": {
+        "operation": "send",
+        "fromEmail": "{{FROM_EMAIL}}",
+        "toEmail": "{{OWNER_EMAIL}}",
+        "subject": "Dzisiejszy grafik rezerwacji",
+        "emailFormat": "text",
+        "text": "={{ $json.rows.map(r=>new Date(r.start_at).toLocaleString('pl-PL',{timeZone:'Europe/Warsaw'})+' | '+r.name+' | '+r.service+' | '+r.status).join('\\n')||'Brak dzisiejszych rezerwacji.' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "{{SMTP_CREDENTIAL_ID}}",
+          "name": "{{SMTP_CREDENTIAL_NAME}}"
+        }
+      },
+      "retryOnFail": false
+    }
+  ],
+  "connections": {
+    "Reminder clock": {
+      "main": [
+        [
+          {
+            "node": "Reminder settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reminder settings": {
+      "main": [
+        [
+          {
+            "node": "Read bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read bookings": {
+      "main": [
+        [
+          {
+            "node": "Collect bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect bookings": {
+      "main": [
+        [
+          {
+            "node": "Select reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select reminders": {
+      "main": [
+        [
+          {
+            "node": "Reminder item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reminder item": {
+      "main": [
+        [
+          {
+            "node": "Find reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find reminder": {
+      "main": [
+        [
+          {
+            "node": "New reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New reminder": {
+      "main": [
+        [
+          {
+            "node": "Recheck booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recheck booking": {
+      "main": [
+        [
+          {
+            "node": "Still current",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still current": {
+      "main": [
+        [
+          {
+            "node": "Reserve reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reserve reminder": {
+      "main": [
+        [
+          {
+            "node": "Reminder text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reminder text": {
+      "main": [
+        [
+          {
+            "node": "Email channel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email channel": {
+      "main": [
+        [
+          {
+            "node": "Email reminder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SMS reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email reminder": {
+      "main": [
+        [
+          {
+            "node": "Reminder accepted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMS reminder": {
+      "main": [
+        [
+          {
+            "node": "Reminder accepted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booking link": {
+      "main": [
+        [
+          {
+            "node": "Validate link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate link": {
+      "main": [
+        [
+          {
+            "node": "Link valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Link valid": {
+      "main": [
+        [
+          {
+            "node": "Response page settings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Invalid link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Response page settings": {
+      "main": [
+        [
+          {
+            "node": "Response form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booking response": {
+      "main": [
+        [
+          {
+            "node": "Validate response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate response": {
+      "main": [
+        [
+          {
+            "node": "Response valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Response valid": {
+      "main": [
+        [
+          {
+            "node": "Find booking response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Invalid response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find booking response": {
+      "main": [
+        [
+          {
+            "node": "Authorized response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authorized response": {
+      "main": [
+        [
+          {
+            "node": "Can apply decision",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Unknown or expired",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Can apply decision": {
+      "main": [
+        [
+          {
+            "node": "Save response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Already cancelled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save response": {
+      "main": [
+        [
+          {
+            "node": "Decision saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision saved": {
+      "main": [
+        [
+          {
+            "node": "Owner booking update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Morning schedule": {
+      "main": [
+        [
+          {
+            "node": "Read schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read schedule": {
+      "main": [
+        [
+          {
+            "node": "Collect schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect schedule": {
+      "main": [
+        [
+          {
+            "node": "Today schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Today schedule": {
+      "main": [
+        [
+          {
+            "node": "Owner morning schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Warsaw",
+    "saveExecutionProgress": true,
+    "saveManualExecutions": false,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none"
+  },
+  "pinData": {},
+  "versionId": "b79a08d4-594a-5727-9218-0d0bef790c60",
+  "tags": []
+}

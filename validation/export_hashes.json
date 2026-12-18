@@ -1,0 +1,10 @@
+{
+  "scope": "SHA256 of structurally checked inactive exports",
+  "files": {
+    "chat-recepcja/workflow.json": "fe650b6ac7f0f39fbc7d85167571fc084ca11b5b3288a89c2479d24ce9c30bc7",
+    "faktury-ocr/workflow.json": "192d4438b0544c8562eea1ad7640a5947aff9b17449ee9b8528f06a70f8ed06d",
+    "lead-to-offer/workflow.json": "e92369564a71230ae588619c78ff90aff8ce2d825aff27053413852b41fa24a1",
+    "newsletter-automat/workflow.json": "1b39621a4276f148b48d8fe6ea215e3f498ad9db1e309dcf6261a5b413514b5a",
+    "rezerwacje-przypomnienia/workflow.json": "17011305dda5bae800c55ddd390397b15b2083dcdafb000a227501b77617a073"
+  }
+}

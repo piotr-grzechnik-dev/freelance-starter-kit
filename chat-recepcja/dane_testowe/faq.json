@@ -1,0 +1,23 @@
+{
+  "version": "demo-1",
+  "entries": [
+    {
+      "id": "hours",
+      "question": "W jakich godzinach jest otwarte?",
+      "answer": "Przykładowa firma pracuje od poniedziałku do piątku, 09:00–17:00.",
+      "keywords": [
+        "godzin",
+        "otwart"
+      ]
+    },
+    {
+      "id": "parking",
+      "question": "Czy jest parking?",
+      "answer": "W tym przykładzie dostępne są dwa miejsca parkingowe przed wejściem.",
+      "keywords": [
+        "parking",
+        "parkow"
+      ]
+    }
+  ]
+}

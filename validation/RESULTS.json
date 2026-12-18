@@ -1,0 +1,27 @@
+{
+  "recorded_at": "2026-12-17T21:09:38+00:00",
+  "reference_n8n": "3.6.6",
+  "workflow_count": 5,
+  "nodes": 140,
+  "structural_validation": "passed",
+  "expression_syntax_count": 147,
+  "behavioral_assertions": 55,
+  "unittest_tests": 12,
+  "unittest_result": "passed",
+  "ruff": "passed",
+  "rebuild_byte_identical": true,
+  "placeholder_substitution_workflows": 5,
+  "total_placeholder_inventory": 43,
+  "local_import": {
+    "status": "not_run",
+    "attempt": "npx --yes --package=n8n@3.6.6 n8n --version",
+    "blocker": "ENOTFOUND registry.npmjs.org from agent shell"
+  },
+  "service_integration_tests": "not_run",
+  "workflows_activated": 0,
+  "messages_sent": 0,
+  "model_calls": 0,
+  "python_final_verification": "3.14.8",
+  "node_expression_checks": "v20.20.1",
+  "scope": "Structural exports and local expression behavior, not n8n execution or client readiness"
+}

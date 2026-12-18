@@ -1,0 +1,7 @@
+{
+  "id": "subscriber-001",
+  "email": "subscriber@example.invalid",
+  "active": "yes",
+  "consent": "yes",
+  "unsubscribe_url": "{{TEST_UNSUBSCRIBE_URL}}"
+}
